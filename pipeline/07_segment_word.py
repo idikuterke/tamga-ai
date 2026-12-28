@@ -125,7 +125,31 @@ def sort_boxes_rtl(line_boxes):
     return sorted(line_boxes, key=lambda b: b[0], reverse=True)
 
 
-def find_components_by_line(binary_mask, merge_gap_px, min_line_gap_px=DEFAULT_MIN_LINE_GAP_PX, rtl=True):
+# Birleştirme boşluğu satır bandı yüksekliğine oranlıdır; sabit 6 px küçük harfli
+# (bant ~35 px) fotoğraflarda komşu harfleri birleştiriyordu (scratch/D/RAPOR.md).
+MERGE_GAP_RATIO = 0.03
+
+
+def merge_gap_for(bands):
+    """Bantların ortanca yüksekliğinden piksel cinsinden birleştirme boşluğu."""
+    return int(round(MERGE_GAP_RATIO * float(np.median([y1 - y0 for y0, y1 in bands]))))
+
+
+def otsu_binary(gray):
+    """Otsu eşiği + kenar ortancasından polarite (product/app.py predict_image ile aynı kural)."""
+    hist = np.bincount(gray.ravel(), minlength=256).astype(float)
+    levels = np.arange(256)
+    w0 = np.cumsum(hist)
+    w1 = w0[-1] - w0
+    m0 = np.cumsum(hist * levels)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        between = w0 * w1 * (m0 / w0 - (m0[-1] - m0) / w1) ** 2
+    thresh = int(np.argmax(np.nan_to_num(between)))
+    borders = np.concatenate([gray[0, :], gray[-1, :], gray[:, 0], gray[:, -1]])
+    return gray <= thresh if np.median(borders) > thresh else gray > thresh
+
+
+def find_components_by_line(binary_mask, merge_gap_px=None, min_line_gap_px=DEFAULT_MIN_LINE_GAP_PX, rtl=True):
     """
     07_segment_word.py'nin asıl giriş noktası: önce satırlara ayırır
     (split_into_lines), sonra HER SATIRI KENDİ İÇİNDE find_components ile
@@ -134,10 +158,13 @@ def find_components_by_line(binary_mask, merge_gap_px, min_line_gap_px=DEFAULT_M
     Parametreler:
       - rtl: True ise her satırdaki kutular Göktürkçe okuma yönüne (Sağdan Sola)
         uygun şekilde x0 koordinatına göre azalan sırada sıralanır.
+      - merge_gap_px: None ise bant yüksekliğine oranlı hesaplanır (merge_gap_for).
     """
     bands = split_into_lines(binary_mask, min_gap_px=min_line_gap_px)
     if not bands:
         return []
+    if merge_gap_px is None:
+        merge_gap_px = merge_gap_for(bands)
 
     lines = []
     for y0, y1 in bands:
@@ -168,7 +195,8 @@ def is_colon(box, binary_mask):
     if w == 0 or h == 0:
         return False
     aspect = h / w
-    if not (w < 40 and aspect > 1.8):
+    # Mutlak en sınırı (eski: w < 40 px) kaldırıldı; x4 büyütülmüş görselde 10 ':' işaretinin 10'unu kaçırıyordu.
+    if aspect <= 1.8:
         return False
 
     sub = binary_mask[y0:y1, x0:x1]
@@ -211,15 +239,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--threshold", type=int, default=128, help="siyah/beyaz eşik (0-255)")
-    ap.add_argument("--merge_gap", type=int, default=DEFAULT_MERGE_GAP_PX, help="piksel — bu mesafede olan bileşenler birleştirilir")
+    ap.add_argument("--threshold", type=int, default=None, help="sabit siyah/beyaz eşik (0-255); verilmezse Otsu + polarite")
+    ap.add_argument("--merge_gap", type=int, default=None, help="piksel — bu mesafede olan bileşenler birleştirilir; verilmezse satır yüksekliğine oranlı")
     ap.add_argument("--margin_ratio", type=float, default=0.28)
     ap.add_argument("--size", type=int, default=256)
     args = ap.parse_args()
 
     img = Image.open(args.image).convert("RGB")
     gray = np.array(img.convert("L"))
-    binary = gray < args.threshold
+    binary = otsu_binary(gray) if args.threshold is None else gray < args.threshold
 
     lines = find_components_by_line(binary, merge_gap_px=args.merge_gap)
 
@@ -250,13 +278,14 @@ def main():
 
             glyph_idx += 1
 
-            left_limit = 0
-            if idx > 0:
-                left_limit = (line_boxes[idx - 1][2] + box[0]) // 2
-
+            # Kutular RTL sıralı (x0 azalan): sağ komşu idx - 1, sol komşu idx + 1
             right_limit = img.width
+            if idx > 0:
+                right_limit = max(box[2], (line_boxes[idx - 1][0] + box[2]) // 2)
+
+            left_limit = 0
             if idx < len(line_boxes) - 1:
-                right_limit = (box[2] + line_boxes[idx + 1][0]) // 2
+                left_limit = min(box[0], (box[0] + line_boxes[idx + 1][2]) // 2)
 
             crop = crop_with_margin(
                 img, box,

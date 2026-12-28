@@ -1,0 +1,47 @@
+@font-face { font-family: "Eski Turk"; src: url("/font.ttf") format("truetype"); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-columns: 230px minmax(0, 1fr) 344px; background: #1d1f22; color: #e9e9e6; font: 14px/1.4 "Segoe UI", Arial, sans-serif; }
+aside { overflow-y: auto; padding: 10px; background: #26292d; height: 100vh; }
+h2 { font-size: 14px; margin: 14px 0 6px; }
+button { background: #353a40; color: inherit; border: 1px solid #4b525a; border-radius: 4px; padding: 5px 8px; font: inherit; cursor: pointer; }
+button:hover { background: #424950; }
+button:focus-visible, canvas:focus-visible, input:focus-visible { outline: 2px solid #8fc7ff; outline-offset: -2px; }
+button.acik { background: #1f5f94; border-color: #69b1ec; }
+.sayac { font-size: 16px; }
+.sayac b { font-size: 26px; }
+progress { width: 100%; height: 10px; }
+#kim { color: #b9bdc1; font-size: 13px; }
+#kim.test { color: #ffb0a0; font-weight: 600; }
+#fotolar button { display: block; width: 100%; text-align: left; margin-bottom: 4px; overflow-wrap: anywhere; }
+#fotolar small { display: block; color: #b9bdc1; }
+#fotolar .bitti small::before { content: "Bitti · "; color: #8be08b; }
+main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; }
+#arac { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: #26292d; border: solid #15171a; border-width: 0 1px; }
+#arac label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+#arac input[type=range] { width: 80px; }
+#kayit { margin-left: auto; font-size: 13px; color: #8be08b; }
+#kayit.bekliyor { color: #f1d06c; }
+#kayit.hata { color: #ffb0a0; font-weight: 600; }
+#sahne { position: relative; overflow: hidden; background: #111; }
+#tuval { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#kunye { padding: 4px 8px; font-size: 12px; color: #c3c7cb; background: #26292d; overflow-wrap: anywhere; }
+#kunye a { color: #8fc7ff; }
+.onizleme { display: flex; gap: 10px; }
+#yakin { background: #111; flex: none; }
+#secim { overflow-wrap: anywhere; }
+#ozel { display: grid; gap: 4px; margin: 8px 0; }
+#siniflar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#siniflar button { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; padding: 3px 6px; text-align: left; min-width: 0; }
+#siniflar .harf { font: 24px/1.35 "Eski Turk"; grid-row: span 2; direction: ltr; unicode-bidi: bidi-override; }
+#siniflar .ses { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#siniflar .alt { font-size: 12px; color: #c3c7cb; white-space: nowrap; }
+#siniflar .yok .alt { color: #ffc08a; }
+.varyant{display:block;margin:6px 0;font-size:13px}.varyant select{width:100%;margin-top:3px}
+#tahmin-kutu{margin:8px 0;padding:6px;background:#1f2328;border:1px solid #3c434d;border-radius:4px}
+#tahmin-baslik{font-size:12px;color:#b9bdc1;margin-bottom:5px}
+#tahmin-liste{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#tahmin-liste button{display:flex;flex-direction:column;align-items:center;padding:4px;font-size:12px;line-height:1.25}
+#tahmin-liste button.ilk{border-color:#69b1ec;background:#24384a}
+#tahmin-liste .th-harf{font:22px/1.2 "Eski Turk";direction:ltr;unicode-bidi:bidi-override}
+#tahmin-liste .th-yuzde{color:#8be08b;font-size:11px}

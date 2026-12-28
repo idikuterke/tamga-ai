@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Göktürkçe harf etiketleme</title>
+<link rel="stylesheet" href="/stil.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<aside id="sol">
+  <div class="sayac"><b id="toplam">0</b> / <span id="hedef">300</span> harf<progress id="cubuk" max="300" value="0"></progress></div>
+  <div id="kim"></div>
+  <h2>Fotoğraflar</h2>
+  <div id="fotolar"></div>
+</aside>
+<main>
+  <div id="arac" role="toolbar" aria-label="Araçlar">
+    <button id="b-sec" title="Seç / taşı (1)">1 Seç</button>
+    <button id="b-ciz" title="Kutu çiz (2)">2 Çiz</button>
+    <button id="b-gizle" title="Etiketsiz önerileri gizle (3)">3 Önerileri gizle</button>
+    <button id="b-sil" title="Seçili kutuyu sil (Delete)">Sil</button>
+    <button id="b-geri" title="Geri al (Ctrl+Z)">Geri al</button>
+    <button id="b-don" title="Görünümü 90° döndür (4)">4 Döndür</button>
+    <button id="b-sigdir" title="Ekrana sığdır (5)">5 Sığdır</button>
+    <label>Kontrast <input id="kontrast" type="range" min="50" max="400" value="100"></label>
+    <label>Parlaklık <input id="parlaklik" type="range" min="40" max="250" value="100"></label>
+    <label><input id="ters" type="checkbox"> Negatif</label>
+    <label title="Seçili kutu için modelin ilk 3 tahminini gösterir; otomatik kaydetmez"><input id="tahmin-ac" type="checkbox"> Model önerisi</label>
+    <button id="b-artik" title="Etiket verilmemiş bütün kutuları siler; Ctrl+Z geri alır">Etiketsizleri sil</button>
+    <label><input id="bitti" type="checkbox"> Bu fotoğraf bitti</label>
+    <span id="kayit" role="status" aria-live="polite"></span>
+  </div>
+  <div id="sahne"><canvas id="tuval" tabindex="0" aria-label="Fotoğraf ve harf kutuları"></canvas></div>
+  <div id="kunye"></div>
+</main>
+<aside id="sag">
+  <div class="onizleme"><canvas id="yakin" width="180" height="180" aria-label="Seçili kutunun yakın görünümü"></canvas><div id="secim">Kutu seçili değil</div></div>
+  <div id="tahmin-kutu" hidden><div id="tahmin-baslik">Model önerisi</div><div id="tahmin-liste"></div></div>
+  <label class="varyant">Varyant biçim <select id="varyant" disabled></select></label>
+  <div id="ozel">
+    <button data-etiket="harf_degil">0 · Harf değil</button>
+    <button data-etiket="ayirici">7 · Söz ayracı ( : ya da kırmızı halka)</button>
+    <button data-etiket="okunamiyor">9 · Okunamıyor / emin değilim</button>
+    <button data-etiket="">8 · Etiketi kaldır</button>
+  </div>
+  <div id="siniflar"></div>
+</aside>
+<script src="/uygulama.js"></script>
+</body>
+</html>

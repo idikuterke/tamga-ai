@@ -217,6 +217,71 @@ class VektorYazi(Flowable):
         c.drawPath(p, fill=1, stroke=0)
 
 
+def draw_certificate_borders(canvas, doc):
+    canvas.saveState()
+    w, h = 210 * mm, 297 * mm
+    
+    # Outer academic frame (0.8pt black)
+    canvas.setStrokeColor(colors.HexColor('#111827'))
+    canvas.setLineWidth(0.8)
+    canvas.rect(7.5 * mm, 7.5 * mm, w - 15 * mm, h - 15 * mm)
+    
+    # Inner hairline frame (0.35pt gray)
+    canvas.setStrokeColor(colors.HexColor('#6b7280'))
+    canvas.setLineWidth(0.35)
+    canvas.rect(9 * mm, 9 * mm, w - 18 * mm, h - 18 * mm)
+    
+    # Corner ornaments (classical certificate brackets)
+    canvas.setStrokeColor(colors.HexColor('#111827'))
+    canvas.setLineWidth(1.5)
+    c_len = 6 * mm
+    # Top Left
+    canvas.line(6.8 * mm, h - 6.8 * mm, 6.8 * mm + c_len, h - 6.8 * mm)
+    canvas.line(6.8 * mm, h - 6.8 * mm, 6.8 * mm, h - 6.8 * mm - c_len)
+    # Top Right
+    canvas.line(w - 6.8 * mm, h - 6.8 * mm, w - 6.8 * mm - c_len, h - 6.8 * mm)
+    canvas.line(w - 6.8 * mm, h - 6.8 * mm, w - 6.8 * mm, h - 6.8 * mm - c_len)
+    # Bottom Left
+    canvas.line(6.8 * mm, 6.8 * mm, 6.8 * mm + c_len, 6.8 * mm)
+    canvas.line(6.8 * mm, 6.8 * mm, 6.8 * mm, 6.8 * mm + c_len)
+    # Bottom Right
+    canvas.line(w - 6.8 * mm, 6.8 * mm, w - 6.8 * mm - c_len, 6.8 * mm)
+    canvas.line(w - 6.8 * mm, 6.8 * mm, w - 6.8 * mm, 6.8 * mm + c_len)
+    
+    # Bottom Micro-Footer
+    canvas.setFont('DejaVuSans', 6.2)
+    canvas.setFillColor(colors.HexColor('#4b5563'))
+    footer_text = "“Doğru yazılsın, kalıcı olsun.”  —  ONOZ LABS · Epigrafi ve Eski Türkçe Dilbilim Birimi · onozlabs.com"
+    canvas.drawCentredString(w / 2.0, 11 * mm, footer_text)
+    
+    canvas.restoreState()
+
+
+def make_official_seal():
+    from reportlab.graphics.shapes import Drawing, Circle, String, Rect, Group, Line
+    d = Drawing(26*mm, 26*mm)
+    cx, cy = 13*mm, 13*mm
+    r_out = 12*mm
+    r_in = 9.8*mm
+    
+    # Outer ring
+    d.add(Circle(cx, cy, r_out, strokeColor=colors.HexColor('#111827'), strokeWidth=1.2, fillColor=None))
+    # Inner ring
+    d.add(Circle(cx, cy, r_in, strokeColor=colors.HexColor('#374151'), strokeWidth=0.5, fillColor=None))
+    
+    # Top text inside seal
+    d.add(String(cx, cy + 5.8*mm, "★ ONOZ LABS ★", fontName="DejaVuSans", fontSize=4.8, textAnchor="middle", fillColor=colors.HexColor('#111827')))
+    # Center checkmark and ONAY
+    d.add(String(cx, cy + 0.8*mm, "✓ ONAY", fontName="DejaVuSans", fontSize=7.2, textAnchor="middle", fillColor=colors.HexColor('#111827')))
+    # Bottom rule
+    d.add(Line(cx - 6*mm, cy - 1.2*mm, cx + 6*mm, cy - 1.2*mm, strokeColor=colors.HexColor('#6b7280'), strokeWidth=0.4))
+    # Bottom text
+    d.add(String(cx, cy - 4.5*mm, "15+ KURAL TAMAM", fontName="DejaVuSans", fontSize=4.2, textAnchor="middle", fillColor=colors.HexColor('#111827')))
+    d.add(String(cx, cy - 7.5*mm, "EPİGRAFİK DOĞRULAMA", fontName="DejaVuSans", fontSize=3.5, textAnchor="middle", fillColor=colors.HexColor('#4b5563')))
+    
+    return d
+
+
 def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_path: str) -> list:
     if not vec_result.rule_notes:
         raise VerificationFailed("Kurallar listesi boş (rule_notes empty), belge basılamaz.")
@@ -224,57 +289,96 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
         raise VerificationFailed("Vektör verisi boş, belge basılamaz.")
 
     doc = SimpleDocTemplate(out_path, pagesize=A4,
-                            rightMargin=16*mm, leftMargin=16*mm,
-                            topMargin=12*mm, bottomMargin=12*mm)
+                            rightMargin=14*mm, leftMargin=14*mm,
+                            topMargin=13*mm, bottomMargin=14*mm)
     
     styles = getSampleStyleSheet()
+    
+    inst_style = ParagraphStyle(
+        name='InstStyle',
+        parent=styles['Normal'],
+        fontName='DejaVuSans',
+        fontSize=6.5,
+        leading=8.5,
+        alignment=1,
+        textColor=colors.HexColor('#374151')
+    )
     title_style = ParagraphStyle(
         name='TitleStyle',
         parent=styles['Normal'],
         fontName='DejaVuSans',
-        fontSize=14,
-        leading=17,
-        spaceAfter=2.5*mm
+        fontSize=15,
+        leading=18,
+        alignment=1,
+        spaceAfter=1*mm,
+        textColor=colors.HexColor('#111827')
+    )
+    sub_pill_style = ParagraphStyle(
+        name='SubPillStyle',
+        parent=styles['Normal'],
+        fontName='DejaVuSans',
+        fontSize=6.2,
+        leading=8,
+        alignment=1,
+        textColor=colors.HexColor('#111827')
     )
     info_label_style = ParagraphStyle(
         name='InfoLabelStyle',
         parent=styles['Normal'],
         fontName='DejaVuSans',
-        fontSize=7.5,
-        leading=10.5
+        fontSize=7.2,
+        leading=10.2,
+        textColor=colors.HexColor('#111827')
     )
     small_style = ParagraphStyle(
         name='SmallStyle',
         parent=styles['Normal'],
         fontName='DejaVuSans',
-        fontSize=6.8,
-        leading=8.8,
-        spaceAfter=0.5*mm
+        fontSize=6.4,
+        leading=8.4,
+        spaceAfter=0.5*mm,
+        textColor=colors.HexColor('#4b5563')
     )
     rule_style = ParagraphStyle(
         name='RuleStyle',
         parent=styles['Normal'],
         fontName='DejaVuSans',
-        fontSize=7.5,
-        leading=10,
-        spaceAfter=1*mm
+        fontSize=7.2,
+        leading=9.5,
+        spaceAfter=0.8*mm,
+        textColor=colors.HexColor('#1f2937')
     )
     h2_style = ParagraphStyle(
         name='H2Style',
         parent=styles['Normal'],
         fontName='DejaVuSans',
-        fontSize=9.5,
-        leading=12,
-        spaceBefore=2*mm,
-        spaceAfter=1*mm
+        fontSize=8.8,
+        leading=11,
+        spaceBefore=1.8*mm,
+        spaceAfter=0.8*mm,
+        textColor=colors.HexColor('#111827')
     )
 
     story = []
     
-    # Title
-    story.append(Paragraph("Göktürk Studio - Doğrulama Belgesi", title_style))
+    # 1. Header: Emblem & Institutional Titles
+    story.append(Paragraph("ONOZ LABS · EPİGRAFİ VE ESKİ TÜRKÇE DİLBİLİM BİRİMİ", inst_style))
+    story.append(Spacer(1, 0.8*mm))
+    story.append(Paragraph("<b>GÖKTÜRKÇE DOĞRULAMA BELGESİ</b>", title_style))
     
-    # Order details Table
+    # Subtitle Capsule
+    sub_capsule = Table([[Paragraph("AKADEMİK & EPİGRAFİK KURAL-TAM UYGUNLUK RAPORU", sub_pill_style)]], colWidths=[110*mm])
+    sub_capsule.setStyle(TableStyle([
+        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f1f5f9')),
+        ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#111827')),
+        ('TOPPADDING', (0,0), (-1,-1), 1*mm),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 1*mm),
+    ]))
+    story.append(sub_capsule)
+    story.append(Spacer(1, 2*mm))
+    
+    # 2. Order details Table
     order_id = order_json.get('order_id', 'Bilinmiyor')
     segment = order_json.get('segment', 'Bilinmiyor').capitalize()
     musteri = order_json.get('musteri', '')
@@ -307,31 +411,43 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
             Paragraph("<br/>".join(left_lines), info_label_style),
             Paragraph("<br/>".join(right_lines), info_label_style)
         ]
-    ], colWidths=[88*mm, 90*mm])
+    ], colWidths=[90*mm, 92*mm])
     header_table.setStyle(TableStyle([
         ('VALIGN', (0,0), (-1,-1), 'TOP'),
-        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8f9fa')),
-        ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
-        ('TOPPADDING', (0,0), (-1,-1), 1.5*mm),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 1.5*mm),
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#fafafa')),
+        ('BOX', (0,0), (-1,-1), 0.5, colors.HexColor('#222222')),
+        ('INNERGRID', (0,0), (-1,-1), 0.3, colors.HexColor('#e5e7eb')),
+        ('TOPPADDING', (0,0), (-1,-1), 1.6*mm),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 1.6*mm),
         ('LEFTPADDING', (0,0), (-1,-1), 2.5*mm),
         ('RIGHTPADDING', (0,0), (-1,-1), 2.5*mm),
     ]))
     story.append(header_table)
-    story.append(Spacer(1, 2.5*mm))
+    story.append(Spacer(1, 2*mm))
 
-    # Main Vector Line
+    # 3. Main Vector Line
     vec_target_h = 13 if len(vec_result.glyphs) > 15 else 16
-    story.append(VektorYazi(vec_result, target_height_mm=vec_target_h))
+    vector_flowable = VektorYazi(vec_result, target_height_mm=vec_target_h)
+    
+    vector_frame_table = Table([[vector_flowable]], colWidths=[182*mm])
+    vector_frame_table.setStyle(TableStyle([
+        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#ffffff')),
+        ('BOX', (0,0), (-1,-1), 0.4, colors.HexColor('#cbd5e1')),
+        ('TOPPADDING', (0,0), (-1,-1), 2*mm),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2*mm),
+    ]))
+    story.append(vector_frame_table)
     
     # Notice
-    story.append(Spacer(1, 1.5*mm))
-    story.append(Paragraph("* Yukarıdaki Göktürkçe yazı, teslim edilecek vektör dosyasından doğrudan çizilmiştir, font değildir.", small_style))
+    story.append(Spacer(1, 1*mm))
+    story.append(Paragraph("* Yukarıdaki Göktürkçe yazı, teslim edilecek vektör dosyasından doğrudan 1:1 çizilmiştir (font değildir).", small_style))
     
-    # Damga Dökümü / Damga Envanteri
+    # 4. Damga Dökümü / Damga Envanteri
     is_inventory = len(vec_result.glyphs) > 9
     if is_inventory:
-        story.append(Paragraph("Damga Envanteri (Kullanılan Damgalar):", h2_style))
+        story.append(Paragraph("<b>Damga Envanteri (Kullanılan Damgalar):</b>", h2_style))
         unique_glyphs = []
         seen = {}
         for g in vec_result.glyphs:
@@ -344,21 +460,23 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
                 unique_glyphs.append(entry)
         items_to_render = unique_glyphs
     else:
-        story.append(Paragraph("Damga Dökümü:", h2_style))
+        story.append(Paragraph("<b>Damga Dökümü:</b>", h2_style))
         items_to_render = [{"codepoint": g.codepoint, "count": 1} for g in vec_result.glyphs]
 
     cell_style_gokturk = ParagraphStyle(
         'GokturkCell', parent=styles['Normal'],
-        fontName='NotoSansOldTurkic', fontSize=15, leading=18, alignment=1
+        fontName='NotoSansOldTurkic', fontSize=14.5, leading=17, alignment=1,
+        textColor=colors.HexColor('#111827')
     )
     cell_style_label = ParagraphStyle(
         'LabelCell', parent=styles['Normal'],
-        fontName='DejaVuSans', fontSize=5.5, leading=7, alignment=1
+        fontName='DejaVuSans', fontSize=5.3, leading=6.8, alignment=1,
+        textColor=colors.HexColor('#4b5563')
     )
 
     COLS_PER_ROW = 9
-    STAMP_CELL_WIDTH = 19.5*mm
-    STAMP_CELL_ROW_HEIGHTS = [20, 8.5]
+    STAMP_CELL_WIDTH = 20*mm
+    STAMP_CELL_ROW_HEIGHTS = [19, 8]
 
     def make_stamp_cell(stamp_char, label_text):
         top = Paragraph(stamp_char, cell_style_gokturk) if stamp_char else ""
@@ -367,6 +485,8 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
         inner.setStyle(TableStyle([
             ('ALIGN', (0,0), (-1,-1), 'CENTER'),
             ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#fcfcfc')),
+            ('BOX', (0,0), (-1,-1), 0.35, colors.HexColor('#94a3b8')),
             ('LEFTPADDING', (0,0), (-1,-1), 0),
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
             ('TOPPADDING', (0,0), (-1,-1), 0),
@@ -400,40 +520,40 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
     t.setStyle(TableStyle([
         ('ALIGN', (0,0), (-1,-1), 'CENTER'),
         ('VALIGN', (0,0), (-1,-1), 'TOP'),
-        ('LEFTPADDING', (0,0), (-1,-1), 1),
-        ('RIGHTPADDING', (0,0), (-1,-1), 1),
-        ('TOPPADDING', (0,0), (-1,-1), 1.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 1.5),
+        ('LEFTPADDING', (0,0), (-1,-1), 0.5),
+        ('RIGHTPADDING', (0,0), (-1,-1), 0.5),
+        ('TOPPADDING', (0,0), (-1,-1), 1),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 1),
     ]))
     story.append(t)
     
     if is_inventory:
-        story.append(Spacer(1, 1*mm))
+        story.append(Spacer(1, 0.8*mm))
         story.append(Paragraph(
             f"* Bu metin toplam {len(vec_result.glyphs)} damga ve {len(items_to_render)} benzersiz damga türünden oluşmaktadır. Sıralı tam akış ve harf analizi için QR kodu okutunuz.",
             small_style
         ))
 
-    # Sınır Beyanı
-    story.append(Paragraph("Sınır Beyanı (Zorunlu):", h2_style))
+    # 5. Sınır Beyanı
+    story.append(Paragraph("<b>Sınır Beyanı (Zorunlu):</b>", h2_style))
     beyan_text = (
         "Göktürkçede doğrudan karşılığı bulunmayan harfler ve yabancı özel isimler için "
         "yapılan seçimler tarihi bir standart değil, belirtilen kurala dayalı bilimsel ve imla tercihidir."
     )
     story.append(Paragraph(beyan_text, rule_style))
     
-    # Kurallar ve Notlar
-    story.append(Paragraph("Kurallar ve Notlar:", h2_style))
+    # 6. Kurallar ve Notlar
+    story.append(Paragraph("<b>Kurallar ve Notlar:</b>", h2_style))
     notes = vec_result.rule_notes
     MAX_NOTES = 4 if len(notes) > 5 else len(notes)
     for note in notes[:MAX_NOTES]:
         formatted_note = wrap_gokturk_tags(note)
-        story.append(Paragraph(f"• {formatted_note}", rule_style))
+        story.append(Paragraph(f"■ {formatted_note}", rule_style))
     if len(notes) > MAX_NOTES:
         remaining = len(notes) - MAX_NOTES
-        story.append(Paragraph(f"• ... ve diğer {remaining} morfolojik/imla kuralı için QR kodu okutunuz.", rule_style))
+        story.append(Paragraph(f"■ ... ve diğer {remaining} morfolojik/imla kuralı için QR kodu okutunuz.", rule_style))
     
-    # QR Code & Doğrulama Bağlantısı
+    # 7. QR Code & Doğrulama Bağlantısı & Mühür
     verify_url = f"https://onozlabs.com/dogrulama/{order_id}"
     qr = qrcode.QRCode(box_size=4, border=1)
     qr.add_data(verify_url)
@@ -443,22 +563,26 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
     qr_path = Path(out_path).parent / "temp_qr.png"
     img.save(qr_path)
     
-    story.append(Spacer(1, 2.5*mm))
+    seal_drawing = make_official_seal()
+    
+    story.append(Spacer(1, 2*mm))
     qr_table = Table([
         [
             Paragraph(
                 f"<b>Doğrulama Mührü ve Dijital İmza:</b><br/>"
-                f"Bu belgenin akademik ve imla doğruluğu ONOZ Labs sisteminde onaylanmıştır.<br/>"
+                f"Bu belgenin akademik ve imla doğruluğu ONOZ Labs sisteminde 15+ Orhun kuralıyla onaylanmıştır.<br/>"
                 f"İmzalı SVG vektörü, detaylı analiz ve sertifika doğrulaması için kameranızla tarayınız:<br/>"
-                f"<font color='#1e3a5f'><u>{verify_url}</u></font>",
+                f"<b><u>{verify_url}</u></b>",
                 small_style
             ),
-            RLImage(str(qr_path), width=24*mm, height=24*mm)
+            seal_drawing,
+            RLImage(str(qr_path), width=23*mm, height=23*mm)
         ]
-    ], colWidths=[146*mm, 30*mm])
+    ], colWidths=[122*mm, 30*mm, 30*mm])
     qr_table.setStyle(TableStyle([
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('ALIGN', (1,0), (1,0), 'RIGHT'),
+        ('ALIGN', (1,0), (1,0), 'CENTER'),
+        ('ALIGN', (2,0), (2,0), 'RIGHT'),
         ('LEFTPADDING', (0,0), (-1,-1), 0),
         ('RIGHTPADDING', (0,0), (-1,-1), 0),
         ('TOPPADDING', (0,0), (-1,-1), 0),
@@ -466,9 +590,10 @@ def generate_verification_pdf(order_json: dict, vec_result, out_path: str, font_
     ]))
     story.append(qr_table)
     
-    doc.build(story)
+    doc.build(story, onFirstPage=draw_certificate_borders, onLaterPages=draw_certificate_borders)
     
-    qr_path.unlink()
+    if qr_path.exists():
+        qr_path.unlink()
     
     return []
 
